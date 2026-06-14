@@ -133,6 +133,17 @@ public class Main {
                 inDoubleQuote = !inDoubleQuote;
                 continue;
             }
+            if(c == '\\' &&
+            !inSingleQuote &&
+            !inDoubleQuote){
+
+                if(i + 1 < command.length()){
+                    current.append(command.charAt(i + 1));
+                    i++;
+                }
+
+                continue;
+            }            
 
             if(Character.isWhitespace(c) &&
             !inSingleQuote &&
