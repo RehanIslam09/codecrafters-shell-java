@@ -53,24 +53,26 @@ public class Main {
                     continue;
                 }
 
-                if (command.startsWith("cd ")) {
+                if(command.startsWith("cd ")){
                     String target = command.substring(3);
                     Path newDir;
-                    if (Paths.get(target).isAbsolute()) {
+
+                    if(target.equals("~")){
+                        newDir = Paths.get(System.getenv("HOME"));
+                    } else if(Paths.get(target).isAbsolute()){
                         newDir = Paths.get(target);
                     } else {
                         newDir = currentDirectory.resolve(target);
                     }
+
                     newDir = newDir.normalize();
-                    if (Files.exists(newDir) &&
-                        Files.isDirectory(newDir)) {
+
+                    if(Files.exists(newDir) && Files.isDirectory(newDir)){
                         currentDirectory = newDir;
                     } else {
-                        System.out.println(
-                            "cd: " + target +
-                            ": No such file or directory"
-                        );
+                        System.out.println("cd: " + target + ": No such file or directory");
                     }
+
                     continue;
                 }
 
