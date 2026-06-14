@@ -115,33 +115,42 @@ public class Main {
     }
 
     private static List<String> parseCommand(String command){
-    List<String> tokens = new ArrayList<>();
-    StringBuilder current = new StringBuilder();
-    boolean inSingleQuote = false;
+        List<String> tokens = new ArrayList<>();
+        StringBuilder current = new StringBuilder();
 
-    for(int i = 0; i < command.length(); i++){
-        char c = command.charAt(i);
+        boolean inSingleQuote = false;
+        boolean inDoubleQuote = false;
 
-        if(c == '\''){
-            inSingleQuote = !inSingleQuote;
-            continue;
-        }
+        for(int i = 0; i < command.length(); i++){
+            char c = command.charAt(i);
 
-        if(Character.isWhitespace(c) && !inSingleQuote){
-            if(current.length() > 0){
-                tokens.add(current.toString());
-                current.setLength(0);
+            if(c == '\'' && !inDoubleQuote){
+                inSingleQuote = !inSingleQuote;
+                continue;
             }
-        }else{
-            current.append(c);
+
+            if(c == '"' && !inSingleQuote){
+                inDoubleQuote = !inDoubleQuote;
+                continue;
+            }
+
+            if(Character.isWhitespace(c) &&
+            !inSingleQuote &&
+            !inDoubleQuote){
+
+                if(current.length() > 0){
+                    tokens.add(current.toString());
+                    current.setLength(0);
+                }
+            }else{
+                current.append(c);
+            }
         }
-    }
 
-          
-    if(current.length() > 0){
-        tokens.add(current.toString());
-    }
+        if(current.length() > 0){
+            tokens.add(current.toString());
+        }
 
-    return tokens;
-}
+        return tokens;
+    }
 }
