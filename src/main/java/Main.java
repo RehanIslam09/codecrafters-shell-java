@@ -26,8 +26,12 @@ public class Main {
                     continue;
                 }
 
-                if (command.startsWith("echo ")) {
-                    System.out.println(command.substring(5));
+                List<String> parts = parseCommand(command);                
+
+                if(parts.get(0).equals("echo")){
+                    System.out.println(
+                        String.join(" ", parts.subList(1, parts.size()))
+                    );
                     continue;
                 }
                 if (command.startsWith("type ")) {
@@ -76,23 +80,17 @@ public class Main {
                     continue;
                 }
 
-                String[] parts = command.split("\\s+");
-                Path executable = findExecutable(parts[0]);
-                if (executable != null) {
-                List<String> cmd = new ArrayList<>();
-                cmd.add(parts[0]);
-                for (int i = 1; i < parts.length; i++) {
-                    cmd.add(parts[i]);
-                }
-                Process process = new ProcessBuilder(cmd)
+            Path executable = findExecutable(parts.get(0));
+
+            if(executable != null){
+                Process process = new ProcessBuilder(parts)
                         .directory(currentDirectory.toFile())
                         .inheritIO()
                         .start();
 
-                    process.waitFor();
-                    continue;
-                }
-
+                process.waitFor();
+                continue;
+            }
                 System.out.println(command + ": command not found");
             }
         }
@@ -115,4 +113,35 @@ public class Main {
 
         return null;
     }
+
+    private static List<String> parseCommand(String command){
+    List<String> tokens = new ArrayList<>();
+    StringBuilder current = new StringBuilder();
+    boolean inSingleQuote = false;
+
+    for(int i = 0; i < command.length(); i++){
+        char c = command.charAt(i);
+
+        if(c == '\''){
+            inSingleQuote = !inSingleQuote;
+            continue;
+        }
+
+        if(Character.isWhitespace(c) && !inSingleQuote){
+            if(current.length() > 0){
+                tokens.add(current.toString());
+                current.setLength(0);
+            }
+        }else{
+            current.append(c);
+        }
+    }
+
+          
+    if(current.length() > 0){
+        tokens.add(current.toString());
+    }
+
+    return tokens;
+}
 }
