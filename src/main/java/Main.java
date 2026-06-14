@@ -28,12 +28,43 @@ public class Main {
 
                 List<String> parts = parseCommand(command);                
 
-                if(parts.get(0).equals("echo")){
-                    System.out.println(
-                        String.join(" ", parts.subList(1, parts.size()))
+                int redirectIndex = -1;
+
+                for(int i = 0; i < parts.size(); i++){
+                    if(parts.get(i).equals(">") ||
+                    parts.get(i).equals("1>")){
+                        redirectIndex = i;
+                        break;
+                    }
+                }
+
+                String outputFile = null;
+
+                if(redirectIndex != -1){
+                    outputFile = parts.get(redirectIndex + 1);
+                    parts = new ArrayList<>(
+                        parts.subList(0, redirectIndex)
                     );
+                }
+
+                if(parts.get(0).equals("echo")){
+                    String output = String.join(
+                        " ",
+                        parts.subList(1, parts.size())
+                    );
+
+                    if(outputFile != null){
+                        Files.writeString(
+                            Paths.get(outputFile),
+                            output + System.lineSeparator()
+                        );
+                    }else{
+                        System.out.println(output);
+                    }
+
                     continue;
                 }
+
                 if (command.startsWith("type ")) {
                     String arg = command.substring(5);
 
@@ -83,10 +114,22 @@ public class Main {
             Path executable = findExecutable(parts.get(0));
 
             if(executable != null){
-                Process process = new ProcessBuilder(parts)
-                        .directory(currentDirectory.toFile())
-                        .inheritIO()
-                        .start();
+                ProcessBuilder pb = new ProcessBuilder(parts)
+                        .directory(currentDirectory.toFile());
+
+                if(outputFile != null){
+                    pb.redirectOutput(
+                        new File(outputFile)
+                    );
+
+                    pb.redirectError(
+                        ProcessBuilder.Redirect.INHERIT
+                    );
+                }else{
+                    pb.inheritIO();
+                }
+
+                Process process = pb.start();
 
                 process.waitFor();
                 continue;
