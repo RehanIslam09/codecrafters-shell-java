@@ -43,18 +43,21 @@ public class Main {
                 }
 
                 if (command.equals("jobs")) {
-                    Iterator<Job> it = jobs.iterator();
-                    int size = jobs.size();
-                    int index = 0;
+                    jobs.removeIf(
+                        job -> !job.process.isAlive() &&
+                               job.donePrinted
+                    );
 
-                    while(it.hasNext()){
-                        Job job = it.next();
+                    int size = jobs.size();
+
+                    for(int i = 0; i < jobs.size(); i++){
+                        Job job = jobs.get(i);
 
                         char marker = ' ';
 
-                        if(index == size - 1){
+                        if(i == size - 1){
                             marker = '+';
-                        }else if(index == size - 2){
+                        }else if(i == size - 2){
                             marker = '-';
                         }
 
@@ -75,10 +78,8 @@ public class Main {
                                 job.command.replaceAll("\\s*&\\s*$", "")
                             );
 
-                            it.remove();
+                            job.donePrinted = true;
                         }
-
-                        index++;
                     }
 
                     continue;
