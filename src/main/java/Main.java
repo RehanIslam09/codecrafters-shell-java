@@ -19,7 +19,6 @@ public class Main {
 
     public static void main(String[] args) throws Exception {
         Path currentDirectory = Paths.get(System.getProperty("user.dir"));
-        int nextJobNumber = 1;
         List<Job> jobs = new ArrayList<>();
 
         try (Scanner sc = new Scanner(System.in)) {
@@ -294,20 +293,20 @@ public class Main {
                 Process process = pb.start();
 
                 if(background){
+                    int jobNumber = getNextJobNumber(jobs);
+
                     jobs.add(
                         new Job(
-                            nextJobNumber,
+                            jobNumber,
                             process,
                             command
                         )
                     );
 
                     System.out.println(
-                        "[" + nextJobNumber + "] " +
+                        "[" + jobNumber + "] " +
                         process.pid()
                     );
-
-                    nextJobNumber++;
                 }else{
                     process.waitFor();
                 }
@@ -336,6 +335,27 @@ public class Main {
         }
 
         return null;
+    }
+
+    private static int getNextJobNumber(List<Job> jobs){
+        int num = 1;
+
+        while(true){
+            boolean used = false;
+
+            for(Job job : jobs){
+                if(job.jobNumber == num){
+                    used = true;
+                    break;
+                }
+            }
+
+            if(!used){
+                return num;
+            }
+
+            num++;
+        }
     }
 
     private static void reapJobs(List<Job> jobs){
