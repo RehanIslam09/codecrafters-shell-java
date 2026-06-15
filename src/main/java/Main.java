@@ -47,6 +47,8 @@ public class Main {
                 if (command.equals("jobs")) {
                     int size = jobs.size();
 
+                    List<Job> jobsToRemove = new ArrayList<>();
+
                     for(int i = 0; i < jobs.size(); i++){
                         Job job = jobs.get(i);
 
@@ -58,14 +60,28 @@ public class Main {
                             marker = '-';
                         }
 
-                        System.out.printf(
-                            "[%d]%c  %-24s%s%n",
-                            job.jobNumber,
-                            marker,
-                            "Running",
-                            job.command
-                        );
+                        if(job.process.isAlive()){
+                            System.out.printf(
+                                "[%d]%c  %-24s%s%n",
+                                job.jobNumber,
+                                marker,
+                                "Running",
+                                job.command
+                            );
+                        }else{
+                            System.out.printf(
+                                "[%d]%c  %-24s%s%n",
+                                job.jobNumber,
+                                marker,
+                                "Done",
+                                job.command.replaceAll("\\s*&\\s*$", "")
+                            );
+
+                            jobsToRemove.add(job);
+                        }
                     }
+
+                    jobs.removeAll(jobsToRemove);
 
                     continue;
                 }
