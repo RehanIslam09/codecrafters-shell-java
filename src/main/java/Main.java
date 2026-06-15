@@ -7,11 +7,13 @@ public class Main {
         int jobNumber;
         Process process;
         String command;
+        boolean donePrinted;
 
         Job(int jobNumber, Process process, String command){
             this.jobNumber = jobNumber;
             this.process = process;
             this.command = command;
+            this.donePrinted = false;
         }
     }
 
@@ -41,24 +43,30 @@ public class Main {
                 }
 
                 if (command.equals("jobs")) {
-                    for(int i = 0; i < jobs.size(); i++){
-                        Job job = jobs.get(i);
+                    Iterator<Job> it = jobs.iterator();
 
-                        char marker = ' ';
+                    while(it.hasNext()){
+                        Job job = it.next();
 
-                        if(i == jobs.size() - 1){
-                            marker = '+';
-                        }else if(i == jobs.size() - 2){
-                            marker = '-';
+                        boolean running = job.process.isAlive();
+
+                        if(running){
+                            System.out.printf(
+                                "[%d]+  %-24s%s%n",
+                                job.jobNumber,
+                                "Running",
+                                job.command
+                            );
+                        }else{
+                            System.out.printf(
+                                "[%d]+  %-24s%s%n",
+                                job.jobNumber,
+                                "Done",
+                                job.command.replaceAll("\\s*&\\s*$", "")
+                            );
+
+                            it.remove();
                         }
-
-                        System.out.printf(
-                            "[%d]%c  %-24s%s%n",
-                            job.jobNumber,
-                            marker,
-                            "Running",
-                            job.command
-                        );
                     }
 
                     continue;
