@@ -1,5 +1,6 @@
 import java.util.*;
-import java.io.File;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 
 public class Main {
@@ -388,13 +389,61 @@ public class Main {
             return;
         }
 
-        if(findExecutable(firstCommand.get(0)) == null){
+        boolean firstBuiltin = isBuiltin(firstCommand.get(0));
+        boolean secondBuiltin = isBuiltin(secondCommand.get(0));
+
+        if(!firstBuiltin && findExecutable(firstCommand.get(0)) == null){
             System.out.println(firstCommand.get(0) + ": command not found");
             return;
         }
 
-        if(findExecutable(secondCommand.get(0)) == null){
+        if(!secondBuiltin && findExecutable(secondCommand.get(0)) == null){
             System.out.println(secondCommand.get(0) + ": command not found");
+            return;
+        }
+
+        if(firstBuiltin && secondBuiltin){
+            System.out.print(runBuiltinForPipeline(secondCommand, currentDirectory));
+            return;
+        }
+
+        if(firstBuiltin){
+            ProcessBuilder second = new ProcessBuilder(secondCommand)
+                    .directory(currentDirectory.toFile());
+
+            second.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+            second.redirectError(ProcessBuilder.Redirect.INHERIT);
+
+            Process secondProcess = second.start();
+
+            try(OutputStream stdin = secondProcess.getOutputStream()){
+                stdin.write(
+                    runBuiltinForPipeline(firstCommand, currentDirectory)
+                            .getBytes(StandardCharsets.UTF_8)
+                );
+            }
+
+            secondProcess.waitFor();
+            return;
+        }
+
+        if(secondBuiltin){
+            ProcessBuilder first = new ProcessBuilder(firstCommand)
+                    .directory(currentDirectory.toFile());
+
+            first.redirectInput(ProcessBuilder.Redirect.INHERIT);
+            first.redirectError(ProcessBuilder.Redirect.INHERIT);
+
+            Process firstProcess = first.start();
+            firstProcess.getInputStream().close();
+
+            System.out.print(runBuiltinForPipeline(secondCommand, currentDirectory));
+
+            if(!firstProcess.waitFor(1, java.util.concurrent.TimeUnit.SECONDS)){
+                firstProcess.destroyForcibly();
+                firstProcess.waitFor();
+            }
+
             return;
         }
 
@@ -425,6 +474,55 @@ public class Main {
                 firstProcess.waitFor();
             }
         }
+    }
+
+    private static boolean isBuiltin(String command){
+        return command.equals("echo")
+                || command.equals("exit")
+                || command.equals("type")
+                || command.equals("pwd")
+                || command.equals("cd")
+                || command.equals("jobs");
+    }
+
+    private static String runBuiltinForPipeline(
+        List<String> command,
+        Path currentDirectory
+    ){
+        String name = command.get(0);
+
+        if(name.equals("echo")){
+            return String.join(
+                " ",
+                command.subList(1, command.size())
+            ) + System.lineSeparator();
+        }
+
+        if(name.equals("pwd")){
+            return currentDirectory.toAbsolutePath() + System.lineSeparator();
+        }
+
+        if(name.equals("type")){
+            if(command.size() < 2){
+                return "";
+            }
+
+            String arg = command.get(1);
+
+            if(isBuiltin(arg)){
+                return arg + " is a shell builtin" + System.lineSeparator();
+            }
+
+            Path executable = findExecutable(arg);
+
+            if(executable != null){
+                return arg + " is " + executable + System.lineSeparator();
+            }
+
+            return arg + ": not found" + System.lineSeparator();
+        }
+
+        return "";
     }
 
     private static void reapJobs(List<Job> jobs){
