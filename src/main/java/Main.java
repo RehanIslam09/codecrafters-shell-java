@@ -33,14 +33,32 @@ public class Main {
 
                 String stdoutFile = null;
                 String stderrFile = null;
+                boolean appendStdout = false;
+
 
                 for(int i = 0; i < parts.size(); i++){
                     if(parts.get(i).equals(">") ||
                     parts.get(i).equals("1>")){
+
                         stdoutFile = parts.get(i + 1);
+
                         parts = new ArrayList<>(
                             parts.subList(0, i)
                         );
+
+                        break;
+                    }
+
+                    if(parts.get(i).equals(">>") ||
+                    parts.get(i).equals("1>>")){
+
+                        stdoutFile = parts.get(i + 1);
+                        appendStdout = true;
+
+                        parts = new ArrayList<>(
+                            parts.subList(0, i)
+                        );
+
                         break;
                     }
 
@@ -60,14 +78,22 @@ public class Main {
                     );
 
                     if(stdoutFile != null){
-                        Files.writeString(
-                            Paths.get(stdoutFile),
-                            output + System.lineSeparator()
-                        );
+                        if(appendStdout){
+                            Files.writeString(
+                                Paths.get(stdoutFile),
+                                output + System.lineSeparator(),
+                                StandardOpenOption.CREATE,
+                                StandardOpenOption.APPEND
+                            );
+                        }else{
+                            Files.writeString(
+                                Paths.get(stdoutFile),
+                                output + System.lineSeparator()
+                            );
+                        }
                     }else{
                         System.out.println(output);
                     }
-
                     if(stderrFile != null){
                         Files.writeString(
                             Paths.get(stderrFile),
