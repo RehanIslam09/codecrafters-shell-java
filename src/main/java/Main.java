@@ -26,6 +26,10 @@ public class Main {
                     continue;
                 }
 
+                if (command.equals("jobs")) {
+                    continue;
+                }
+
                 List<String> parts = parseCommand(command);                
                 if(parts.isEmpty()){
                     continue;
@@ -132,7 +136,8 @@ public class Main {
                         || arg.equals("exit")
                         || arg.equals("type")
                         || arg.equals("pwd")
-                        || arg.equals("cd")) {
+                        || arg.equals("cd")
+                        || arg.equals("jobs")) {
 
                         System.out.println(arg + " is a shell builtin");
                         continue;
