@@ -4,7 +4,8 @@ import java.nio.file.*;
 
 public class Main {
     public static void main(String[] args) throws Exception {
-        Path currentDirectory = Paths.get(System.getProperty("user.dir"));    
+        Path currentDirectory = Paths.get(System.getProperty("user.dir"));
+        int nextJobNumber = 1;
 
         try (Scanner sc = new Scanner(System.in)) {
 
@@ -33,6 +34,15 @@ public class Main {
                 List<String> parts = parseCommand(command);                
                 if(parts.isEmpty()){
                     continue;
+                }
+
+                boolean background = false;
+
+                if(!parts.isEmpty() &&
+                   parts.get(parts.size() - 1).equals("&")){
+
+                    background = true;
+                    parts.remove(parts.size() - 1);
                 }
 
                 String stdoutFile = null;
@@ -220,7 +230,16 @@ public class Main {
 
                 Process process = pb.start();
 
-                process.waitFor();
+                if(background){
+                    System.out.println(
+                        "[" + nextJobNumber + "] " +
+                        process.pid()
+                    );
+
+                    nextJobNumber++;
+                }else{
+                    process.waitFor();
+                }
                 continue;
             }
                 System.out.println(command + ": command not found");
