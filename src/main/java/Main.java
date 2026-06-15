@@ -44,29 +44,41 @@ public class Main {
 
                 if (command.equals("jobs")) {
                     Iterator<Job> it = jobs.iterator();
+                    int size = jobs.size();
+                    int index = 0;
 
                     while(it.hasNext()){
                         Job job = it.next();
 
-                        boolean running = job.process.isAlive();
+                        char marker = ' ';
 
-                        if(running){
+                        if(index == size - 1){
+                            marker = '+';
+                        }else if(index == size - 2){
+                            marker = '-';
+                        }
+
+                        if(job.process.isAlive()){
                             System.out.printf(
-                                "[%d]+  %-24s%s%n",
+                                "[%d]%c  %-24s%s%n",
                                 job.jobNumber,
+                                marker,
                                 "Running",
                                 job.command
                             );
                         }else{
                             System.out.printf(
-                                "[%d]+  %-24s%s%n",
+                                "[%d]%c  %-24s%s%n",
                                 job.jobNumber,
+                                marker,
                                 "Done",
                                 job.command.replaceAll("\\s*&\\s*$", "")
                             );
 
                             it.remove();
                         }
+
+                        index++;
                     }
 
                     continue;
