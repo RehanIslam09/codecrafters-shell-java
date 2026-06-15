@@ -41,10 +41,21 @@ public class Main {
                 }
 
                 if (command.equals("jobs")) {
-                    for(Job job : jobs){
+                    for(int i = 0; i < jobs.size(); i++){
+                        Job job = jobs.get(i);
+
+                        char marker = ' ';
+
+                        if(i == jobs.size() - 1){
+                            marker = '+';
+                        }else if(i == jobs.size() - 2){
+                            marker = '-';
+                        }
+
                         System.out.printf(
-                            "[%d]+  %-24s%s%n",
+                            "[%d]%c  %-24s%s%n",
                             job.jobNumber,
+                            marker,
                             "Running",
                             job.command
                         );
