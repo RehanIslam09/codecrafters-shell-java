@@ -25,7 +25,6 @@ public class Main {
         try (Scanner sc = new Scanner(System.in)) {
 
             while (true) {
-                reapJobs(jobs);
 
                 System.out.print("$ ");
                 if (!sc.hasNextLine()) {
@@ -41,6 +40,7 @@ public class Main {
 
                 if (command.equals("pwd")) {
                     System.out.println(currentDirectory.toAbsolutePath());
+                    reapJobs(jobs);
                     continue;
                 }
 
@@ -191,6 +191,7 @@ public class Main {
                         }
                     }
                     
+                    reapJobs(jobs);
                     continue;
                 }
 
@@ -205,6 +206,7 @@ public class Main {
                         || arg.equals("jobs")) {
 
                         System.out.println(arg + " is a shell builtin");
+                        reapJobs(jobs);
                         continue;
                     }
                     Path executable = findExecutable(arg);
@@ -215,6 +217,7 @@ public class Main {
                         System.out.println(arg + ": not found");
                     }
 
+                    reapJobs(jobs);
                     continue;
                 }
 
@@ -238,6 +241,7 @@ public class Main {
                         System.out.println("cd: " + target + ": No such file or directory");
                     }
 
+                    reapJobs(jobs);
                     continue;
                 }
 
@@ -307,9 +311,11 @@ public class Main {
                 }else{
                     process.waitFor();
                 }
+                reapJobs(jobs);
                 continue;
             }
                 System.out.println(command + ": command not found");
+                reapJobs(jobs);
             }
         }
     }
