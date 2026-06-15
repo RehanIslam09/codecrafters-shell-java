@@ -25,6 +25,8 @@ public class Main {
         try (Scanner sc = new Scanner(System.in)) {
 
             while (true) {
+                reapJobs(jobs);
+
                 System.out.print("$ ");
                 if (!sc.hasNextLine()) {
                     break;
@@ -43,11 +45,6 @@ public class Main {
                 }
 
                 if (command.equals("jobs")) {
-                    jobs.removeIf(
-                        job -> !job.process.isAlive() &&
-                               job.donePrinted
-                    );
-
                     int size = jobs.size();
 
                     for(int i = 0; i < jobs.size(); i++){
@@ -61,25 +58,13 @@ public class Main {
                             marker = '-';
                         }
 
-                        if(job.process.isAlive()){
-                            System.out.printf(
-                                "[%d]%c  %-24s%s%n",
-                                job.jobNumber,
-                                marker,
-                                "Running",
-                                job.command
-                            );
-                        }else{
-                            System.out.printf(
-                                "[%d]%c  %-24s%s%n",
-                                job.jobNumber,
-                                marker,
-                                "Done",
-                                job.command.replaceAll("\\s*&\\s*$", "")
-                            );
-
-                            job.donePrinted = true;
-                        }
+                        System.out.printf(
+                            "[%d]%c  %-24s%s%n",
+                            job.jobNumber,
+                            marker,
+                            "Running",
+                            job.command
+                        );
                     }
 
                     continue;
@@ -329,6 +314,34 @@ public class Main {
         }
 
         return null;
+    }
+
+    private static void reapJobs(List<Job> jobs){
+        int size = jobs.size();
+
+        for(int i = 0; i < jobs.size(); i++){
+            Job job = jobs.get(i);
+
+            if(!job.process.isAlive()){
+                char marker = ' ';
+
+                if(i == size - 1){
+                    marker = '+';
+                }else if(i == size - 2){
+                    marker = '-';
+                }
+
+                System.out.printf(
+                    "[%d]%c  %-24s%s%n",
+                    job.jobNumber,
+                    marker,
+                    "Done",
+                    job.command.replaceAll("\\s*&\\s*$", "")
+                );
+            }
+        }
+
+        jobs.removeIf(job -> !job.process.isAlive());
     }
 
     private static List<String> parseCommand(String command){
