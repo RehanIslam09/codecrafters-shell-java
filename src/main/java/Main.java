@@ -13,7 +13,7 @@ public class Main {
                 if (!sc.hasNextLine()) {
                     break;
                 }
-                String command = sc.nextLine().trim();
+                String command = sc.nextLine();
                 if (command.isEmpty()) {
                     continue;
                 }
@@ -27,24 +27,30 @@ public class Main {
                 }
 
                 List<String> parts = parseCommand(command);                
+                if(parts.isEmpty()){
+                    continue;
+                }
 
-                int redirectIndex = -1;
+                String stdoutFile = null;
+                String stderrFile = null;
 
                 for(int i = 0; i < parts.size(); i++){
                     if(parts.get(i).equals(">") ||
                     parts.get(i).equals("1>")){
-                        redirectIndex = i;
+                        stdoutFile = parts.get(i + 1);
+                        parts = new ArrayList<>(
+                            parts.subList(0, i)
+                        );
                         break;
                     }
-                }
 
-                String outputFile = null;
-
-                if(redirectIndex != -1){
-                    outputFile = parts.get(redirectIndex + 1);
-                    parts = new ArrayList<>(
-                        parts.subList(0, redirectIndex)
-                    );
+                    if(parts.get(i).equals("2>")){
+                        stderrFile = parts.get(i + 1);
+                        parts = new ArrayList<>(
+                            parts.subList(0, i)
+                        );
+                        break;
+                    }
                 }
 
                 if(parts.get(0).equals("echo")){
@@ -53,15 +59,22 @@ public class Main {
                         parts.subList(1, parts.size())
                     );
 
-                    if(outputFile != null){
+                    if(stdoutFile != null){
                         Files.writeString(
-                            Paths.get(outputFile),
+                            Paths.get(stdoutFile),
                             output + System.lineSeparator()
                         );
                     }else{
                         System.out.println(output);
                     }
 
+                    if(stderrFile != null){
+                        Files.writeString(
+                            Paths.get(stderrFile),
+                            ""
+                        );
+                    }
+                    
                     continue;
                 }
 
@@ -117,16 +130,24 @@ public class Main {
                 ProcessBuilder pb = new ProcessBuilder(parts)
                         .directory(currentDirectory.toFile());
 
-                if(outputFile != null){
+                if(stdoutFile != null){
                     pb.redirectOutput(
-                        new File(outputFile)
+                        new File(stdoutFile)
                     );
+                }else{
+                    pb.redirectOutput(
+                        ProcessBuilder.Redirect.INHERIT
+                    );
+                }
 
+                if(stderrFile != null){
+                    pb.redirectError(
+                        new File(stderrFile)
+                    );
+                }else{
                     pb.redirectError(
                         ProcessBuilder.Redirect.INHERIT
                     );
-                }else{
-                    pb.inheritIO();
                 }
 
                 Process process = pb.start();
