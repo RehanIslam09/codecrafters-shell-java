@@ -99,6 +99,19 @@ public class Main {
                     parts.remove(parts.size() - 1);
                 }
 
+                int pipeIndex = parts.indexOf("|");
+
+                if(pipeIndex != -1){
+                    executePipeline(
+                        parts,
+                        pipeIndex,
+                        currentDirectory
+                    );
+
+                    reapJobs(jobs);
+                    continue;
+                }
+
                 String stdoutFile = null;
                 String stderrFile = null;
                 boolean appendStdout = false;
@@ -358,6 +371,62 @@ public class Main {
         }
     }
 
+    private static void executePipeline(
+        List<String> parts,
+        int pipeIndex,
+        Path currentDirectory
+    ) throws Exception {
+        List<String> firstCommand = new ArrayList<>(
+            parts.subList(0, pipeIndex)
+        );
+        List<String> secondCommand = new ArrayList<>(
+            parts.subList(pipeIndex + 1, parts.size())
+        );
+
+        if(firstCommand.isEmpty() || secondCommand.isEmpty()){
+            System.out.println(String.join(" ", parts) + ": command not found");
+            return;
+        }
+
+        if(findExecutable(firstCommand.get(0)) == null){
+            System.out.println(firstCommand.get(0) + ": command not found");
+            return;
+        }
+
+        if(findExecutable(secondCommand.get(0)) == null){
+            System.out.println(secondCommand.get(0) + ": command not found");
+            return;
+        }
+
+        ProcessBuilder first = new ProcessBuilder(firstCommand)
+                .directory(currentDirectory.toFile());
+        ProcessBuilder second = new ProcessBuilder(secondCommand)
+                .directory(currentDirectory.toFile());
+
+        first.redirectInput(ProcessBuilder.Redirect.INHERIT);
+        first.redirectError(ProcessBuilder.Redirect.INHERIT);
+        second.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+        second.redirectError(ProcessBuilder.Redirect.INHERIT);
+
+        List<Process> processes = ProcessBuilder.startPipeline(
+            Arrays.asList(first, second)
+        );
+
+        Process firstProcess = processes.get(0);
+        Process secondProcess = processes.get(1);
+
+        secondProcess.waitFor();
+
+        if(firstProcess.isAlive()){
+            firstProcess.destroy();
+
+            if(!firstProcess.waitFor(1, java.util.concurrent.TimeUnit.SECONDS)){
+                firstProcess.destroyForcibly();
+                firstProcess.waitFor();
+            }
+        }
+    }
+
     private static void reapJobs(List<Job> jobs){
         int size = jobs.size();
 
@@ -440,6 +509,16 @@ public class Main {
                     tokens.add(current.toString());
                     current.setLength(0);
                 }
+            }else if(c == '|' &&
+            !inSingleQuote &&
+            !inDoubleQuote){
+
+                if(current.length() > 0){
+                    tokens.add(current.toString());
+                    current.setLength(0);
+                }
+
+                tokens.add(String.valueOf(c));
             }else{
                 current.append(c);
             }
