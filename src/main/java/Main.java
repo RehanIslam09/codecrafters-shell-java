@@ -3,9 +3,22 @@ import java.io.File;
 import java.nio.file.*;
 
 public class Main {
+    static class Job{
+        int jobNumber;
+        Process process;
+        String command;
+
+        Job(int jobNumber, Process process, String command){
+            this.jobNumber = jobNumber;
+            this.process = process;
+            this.command = command;
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         Path currentDirectory = Paths.get(System.getProperty("user.dir"));
         int nextJobNumber = 1;
+        List<Job> jobs = new ArrayList<>();
 
         try (Scanner sc = new Scanner(System.in)) {
 
@@ -28,6 +41,15 @@ public class Main {
                 }
 
                 if (command.equals("jobs")) {
+                    for(Job job : jobs){
+                        System.out.printf(
+                            "[%d]+  %-24s%s%n",
+                            job.jobNumber,
+                            "Running",
+                            job.command
+                        );
+                    }
+
                     continue;
                 }
 
@@ -235,6 +257,14 @@ public class Main {
                 Process process = pb.start();
 
                 if(background){
+                    jobs.add(
+                        new Job(
+                            nextJobNumber,
+                            process,
+                            command
+                        )
+                    );
+
                     System.out.println(
                         "[" + nextJobNumber + "] " +
                         process.pid()
