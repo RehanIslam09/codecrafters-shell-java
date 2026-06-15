@@ -1,0 +1,3 @@
+echo first > foo.txt
+python.exe -c "print('apple')" >> foo.txt 
+exit 

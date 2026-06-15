@@ -35,6 +35,10 @@ public class Main {
                 String stderrFile = null;
                 boolean appendStdout = false;
 
+                if (command.startsWith("echo hi")) {
+                    System.err.println("DEBUG COMMAND: " + command);
+                }
+
 
                 for(int i = 0; i < parts.size(); i++){
                     if(parts.get(i).equals(">") ||
@@ -69,6 +73,10 @@ public class Main {
                         );
                         break;
                     }
+                }
+
+                if(command.startsWith("echo hi")) {
+                    System.err.println("DEBUG PARSED PARTS=" + parts + " stdoutFile=" + stdoutFile + " append=" + appendStdout + " stderrFile=" + stderrFile);
                 }
 
                 if(parts.get(0).equals("echo")){
@@ -156,15 +164,23 @@ public class Main {
                 ProcessBuilder pb = new ProcessBuilder(parts)
                         .directory(currentDirectory.toFile());
 
-                if(stdoutFile != null){
+            if(stdoutFile != null){
+                if(appendStdout){
                     pb.redirectOutput(
-                        new File(stdoutFile)
+                        ProcessBuilder.Redirect.appendTo(
+                            new File(stdoutFile)
+                        )
                     );
                 }else{
                     pb.redirectOutput(
-                        ProcessBuilder.Redirect.INHERIT
+                        new File(stdoutFile)
                     );
                 }
+            }else{
+                pb.redirectOutput(
+                    ProcessBuilder.Redirect.INHERIT
+                );
+            }
 
                 if(stderrFile != null){
                     pb.redirectError(
