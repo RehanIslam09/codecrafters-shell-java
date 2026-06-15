@@ -192,6 +192,10 @@ public class Main {
                 ProcessBuilder pb = new ProcessBuilder(parts)
                         .directory(currentDirectory.toFile());
 
+                pb.redirectInput(
+                    ProcessBuilder.Redirect.INHERIT
+                );
+
             if(stdoutFile != null){
                 if(appendStdout){
                     pb.redirectOutput(
