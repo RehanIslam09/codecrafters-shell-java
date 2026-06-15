@@ -34,10 +34,7 @@ public class Main {
                 String stdoutFile = null;
                 String stderrFile = null;
                 boolean appendStdout = false;
-
-                if (command.startsWith("echo hi")) {
-                    System.err.println("DEBUG COMMAND: " + command);
-                }
+                boolean appendStderr = false;
 
 
                 for(int i = 0; i < parts.size(); i++){
@@ -66,6 +63,17 @@ public class Main {
                         break;
                     }
 
+                    if(parts.get(i).equals("2>>")){
+                        stderrFile = parts.get(i + 1);
+                        appendStderr = true;
+
+                        parts = new ArrayList<>(
+                            parts.subList(0, i)
+                        );
+
+                        break;
+                    }
+
                     if(parts.get(i).equals("2>")){
                         stderrFile = parts.get(i + 1);
                         parts = new ArrayList<>(
@@ -73,10 +81,6 @@ public class Main {
                         );
                         break;
                     }
-                }
-
-                if(command.startsWith("echo hi")) {
-                    System.err.println("DEBUG PARSED PARTS=" + parts + " stdoutFile=" + stdoutFile + " append=" + appendStdout + " stderrFile=" + stderrFile);
                 }
 
                 if(parts.get(0).equals("echo")){
@@ -103,10 +107,19 @@ public class Main {
                         System.out.println(output);
                     }
                     if(stderrFile != null){
-                        Files.writeString(
-                            Paths.get(stderrFile),
-                            ""
-                        );
+                        if(appendStderr){
+                            Files.writeString(
+                                Paths.get(stderrFile),
+                                "",
+                                StandardOpenOption.CREATE,
+                                StandardOpenOption.APPEND
+                            );
+                        }else{
+                            Files.writeString(
+                                Paths.get(stderrFile),
+                                ""
+                            );
+                        }
                     }
                     
                     continue;
@@ -183,9 +196,17 @@ public class Main {
             }
 
                 if(stderrFile != null){
-                    pb.redirectError(
-                        new File(stderrFile)
-                    );
+                    if(appendStderr){
+                        pb.redirectError(
+                            ProcessBuilder.Redirect.appendTo(
+                                new File(stderrFile)
+                            )
+                        );
+                    }else{
+                        pb.redirectError(
+                            new File(stderrFile)
+                        );
+                    }
                 }else{
                     pb.redirectError(
                         ProcessBuilder.Redirect.INHERIT
