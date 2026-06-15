@@ -100,12 +100,11 @@ public class Main {
                     parts.remove(parts.size() - 1);
                 }
 
-                int pipeIndex = parts.indexOf("|");
+                List<List<String>> pipeline = splitPipeline(parts);
 
-                if(pipeIndex != -1){
+                if(pipeline.size() > 1){
                     executePipeline(
-                        parts,
-                        pipeIndex,
+                        pipeline,
                         currentDirectory
                     );
 
@@ -373,107 +372,154 @@ public class Main {
     }
 
     private static void executePipeline(
-        List<String> parts,
-        int pipeIndex,
+        List<List<String>> pipeline,
         Path currentDirectory
     ) throws Exception {
-        List<String> firstCommand = new ArrayList<>(
-            parts.subList(0, pipeIndex)
-        );
-        List<String> secondCommand = new ArrayList<>(
-            parts.subList(pipeIndex + 1, parts.size())
-        );
+        boolean hasBuiltin = false;
 
-        if(firstCommand.isEmpty() || secondCommand.isEmpty()){
-            System.out.println(String.join(" ", parts) + ": command not found");
+        for(List<String> command : pipeline){
+            if(command.isEmpty()){
+                System.out.println(": command not found");
+                return;
+            }
+
+            boolean builtin = isBuiltin(command.get(0));
+
+            if(builtin){
+                hasBuiltin = true;
+            }else if(findExecutable(command.get(0)) == null){
+                System.out.println(command.get(0) + ": command not found");
+                return;
+            }
+        }
+
+        if(!hasBuiltin){
+            executeExternalPipeline(pipeline, currentDirectory);
             return;
         }
 
-        boolean firstBuiltin = isBuiltin(firstCommand.get(0));
-        boolean secondBuiltin = isBuiltin(secondCommand.get(0));
+        byte[] input = null;
 
-        if(!firstBuiltin && findExecutable(firstCommand.get(0)) == null){
-            System.out.println(firstCommand.get(0) + ": command not found");
-            return;
-        }
+        for(int i = 0; i < pipeline.size(); i++){
+            List<String> command = pipeline.get(i);
+            boolean first = i == 0;
+            boolean last = i == pipeline.size() - 1;
 
-        if(!secondBuiltin && findExecutable(secondCommand.get(0)) == null){
-            System.out.println(secondCommand.get(0) + ": command not found");
-            return;
-        }
+            if(isBuiltin(command.get(0))){
+                input = runBuiltinForPipeline(command, currentDirectory)
+                        .getBytes(StandardCharsets.UTF_8);
 
-        if(firstBuiltin && secondBuiltin){
-            System.out.print(runBuiltinForPipeline(secondCommand, currentDirectory));
-            return;
-        }
-
-        if(firstBuiltin){
-            ProcessBuilder second = new ProcessBuilder(secondCommand)
-                    .directory(currentDirectory.toFile());
-
-            second.redirectOutput(ProcessBuilder.Redirect.INHERIT);
-            second.redirectError(ProcessBuilder.Redirect.INHERIT);
-
-            Process secondProcess = second.start();
-
-            try(OutputStream stdin = secondProcess.getOutputStream()){
-                stdin.write(
-                    runBuiltinForPipeline(firstCommand, currentDirectory)
-                            .getBytes(StandardCharsets.UTF_8)
+                if(last){
+                    System.out.print(new String(input, StandardCharsets.UTF_8));
+                }
+            }else{
+                input = runExternalForPipeline(
+                    command,
+                    input,
+                    first,
+                    last,
+                    currentDirectory
                 );
             }
-
-            secondProcess.waitFor();
-            return;
         }
+    }
 
-        if(secondBuiltin){
-            ProcessBuilder first = new ProcessBuilder(firstCommand)
+    private static void executeExternalPipeline(
+        List<List<String>> pipeline,
+        Path currentDirectory
+    ) throws Exception {
+        List<ProcessBuilder> builders = new ArrayList<>();
+
+        for(int i = 0; i < pipeline.size(); i++){
+            ProcessBuilder builder = new ProcessBuilder(pipeline.get(i))
                     .directory(currentDirectory.toFile());
 
-            first.redirectInput(ProcessBuilder.Redirect.INHERIT);
-            first.redirectError(ProcessBuilder.Redirect.INHERIT);
-
-            Process firstProcess = first.start();
-            firstProcess.getInputStream().close();
-
-            System.out.print(runBuiltinForPipeline(secondCommand, currentDirectory));
-
-            if(!firstProcess.waitFor(1, java.util.concurrent.TimeUnit.SECONDS)){
-                firstProcess.destroyForcibly();
-                firstProcess.waitFor();
+            if(i == 0){
+                builder.redirectInput(ProcessBuilder.Redirect.INHERIT);
             }
 
-            return;
+            if(i == pipeline.size() - 1){
+                builder.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+            }
+
+            builder.redirectError(ProcessBuilder.Redirect.INHERIT);
+            builders.add(builder);
         }
 
-        ProcessBuilder first = new ProcessBuilder(firstCommand)
-                .directory(currentDirectory.toFile());
-        ProcessBuilder second = new ProcessBuilder(secondCommand)
-                .directory(currentDirectory.toFile());
+        List<Process> processes = ProcessBuilder.startPipeline(builders);
+        Process lastProcess = processes.get(processes.size() - 1);
 
-        first.redirectInput(ProcessBuilder.Redirect.INHERIT);
-        first.redirectError(ProcessBuilder.Redirect.INHERIT);
-        second.redirectOutput(ProcessBuilder.Redirect.INHERIT);
-        second.redirectError(ProcessBuilder.Redirect.INHERIT);
+        lastProcess.waitFor();
 
-        List<Process> processes = ProcessBuilder.startPipeline(
-            Arrays.asList(first, second)
-        );
+        for(Process process : processes){
+            if(process.isAlive()){
+                process.destroy();
 
-        Process firstProcess = processes.get(0);
-        Process secondProcess = processes.get(1);
-
-        secondProcess.waitFor();
-
-        if(firstProcess.isAlive()){
-            firstProcess.destroy();
-
-            if(!firstProcess.waitFor(1, java.util.concurrent.TimeUnit.SECONDS)){
-                firstProcess.destroyForcibly();
-                firstProcess.waitFor();
+                if(!process.waitFor(1, java.util.concurrent.TimeUnit.SECONDS)){
+                    process.destroyForcibly();
+                    process.waitFor();
+                }
+            }else{
+                process.waitFor();
             }
         }
+    }
+
+    private static byte[] runExternalForPipeline(
+        List<String> command,
+        byte[] input,
+        boolean first,
+        boolean last,
+        Path currentDirectory
+    ) throws Exception {
+        ProcessBuilder builder = new ProcessBuilder(command)
+                .directory(currentDirectory.toFile());
+
+        if(input == null && first){
+            builder.redirectInput(ProcessBuilder.Redirect.INHERIT);
+        }
+
+        if(last){
+            builder.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+        }
+
+        builder.redirectError(ProcessBuilder.Redirect.INHERIT);
+
+        Process process = builder.start();
+
+        if(input != null){
+            try(OutputStream stdin = process.getOutputStream()){
+                stdin.write(input);
+            }
+        }else if(!first){
+            process.getOutputStream().close();
+        }
+
+        byte[] output = new byte[0];
+
+        if(!last){
+            output = process.getInputStream().readAllBytes();
+        }
+
+        process.waitFor();
+        return output;
+    }
+
+    private static List<List<String>> splitPipeline(List<String> parts){
+        List<List<String>> pipeline = new ArrayList<>();
+        List<String> command = new ArrayList<>();
+
+        for(String part : parts){
+            if(part.equals("|")){
+                pipeline.add(command);
+                command = new ArrayList<>();
+            }else{
+                command.add(part);
+            }
+        }
+
+        pipeline.add(command);
+        return pipeline;
     }
 
     private static boolean isBuiltin(String command){
